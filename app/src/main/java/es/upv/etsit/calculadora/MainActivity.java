@@ -38,6 +38,9 @@ public class MainActivity extends AppCompatActivity {
     /** Para fijar formato en salida de pantalla */
     DecimalFormat df;
 
+    boolean borradoPrevio = false;
+
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -93,14 +96,21 @@ public class MainActivity extends AppCompatActivity {
 
         // punto pulsado
         if ( id == R.id.b_punto ) {
+            if (!operando2_str.contains(".")){
+                if (estado != ESTADOS.NUMERO) operando2_str = "0";
+                operando2_str += ".";
+                operando2 = miStringToDouble(operando2_str);
+                display.setText(operando2_str);
+                estado = ESTADOS.NUMERO;
+            }
 
             //// Control de cantidad de veces que se ha pulsado la coma en la formación de un número
 
             // misma gestión que con los dígitos 0...9
-            operando2_str += ((TextView) tecla).getText().toString();  // acumulación de digito o punto
-            operando2 = miStringToDouble(operando2_str); // conversión de String a double
-            display.setText(operando2_str); // Visualización
-            estado = ESTADOS.NUMERO; // estamos en estado NUMERO
+            //operando2_str += ((TextView) tecla).getText().toString();  // acumulación de digito o punto
+            //operando2 = miStringToDouble(operando2_str); // conversión de String a double
+            //display.setText(operando2_str); // Visualización
+            //estado = ESTADOS.NUMERO; // estamos en estado NUMERO
         }
 
 
@@ -160,12 +170,34 @@ public class MainActivity extends AppCompatActivity {
 
         // cambio de signo +/- pulsado
         else if ( id == R.id.b_signo ) {
-            ////
+            if (estado == ESTADOS.NUMERO && !operando2_str.isEmpty()) {
+                if (operando2_str.startsWith("-")) {
+                    operando2_str = operando2_str.substring(1);
+                } else {
+                    operando2_str = "-" + operando2_str;
+                }
+                operando2 = miStringToDouble(operando2_str);
+                display.setText(operando2_str);
+            } else if (estado == ESTADOS.OPERACION) {
+                acumulador = -acumulador;
+                display.setText(miDoubleToString(acumulador));
+            }
         }
 
         // botón clear pulsado
         else if ( id == R.id.clear ) {
-            ////
+            if (estado == ESTADOS.NUMERO && !operando2_str.isEmpty()) {
+                operando2_str = "";
+                operando2 = 0.;
+                display.setText("0");
+                borradoPrevio = false;
+            } else if (borradoPrevio) {
+                aINIC();
+            } else {
+                acumulador = 0.;
+                display.setText("0");
+                borradoPrevio = true;
+            }
         }
 
     }
@@ -184,7 +216,12 @@ public class MainActivity extends AppCompatActivity {
             case SUMAR:       return operando1 + operando2;
             case RESTAR:      return operando1 - operando2;
             case MULTIPLICAR: return operando1 * operando2;
-            case DIVIDIR:     return operando1 / operando2;
+            case DIVIDIR:
+                if (operando2 == 0) {
+                    display.setText("Error");
+                    return 0.; // opcional: reset o mantener acumulador
+                }
+                return operando1 / operando2;
             case IGUAL:       return ( (operando2_str.equals(""))? operando1 : operando2 ); // Si operando2_str=="",
             // no existe todavía operando2
         }
@@ -199,7 +236,16 @@ public class MainActivity extends AppCompatActivity {
      */
     private double miStringToDouble(String numero_string) {
         //// posible ubicación de gestión de .X -> 0.X
-        return Double.parseDouble(numero_string);
+        if (numero_string.startsWith(".")) {
+            numero_string = "0" + numero_string;
+        } else if (numero_string.equals("-.")) {
+            numero_string = "-0.";
+        }
+        try {
+            return Double.parseDouble(numero_string);
+        } catch (NumberFormatException e) {
+            return 0.0;
+        }
     }
 
     /**
@@ -209,6 +255,7 @@ public class MainActivity extends AppCompatActivity {
      * @return String convertido del parámetro
      */
     private String miDoubleToString(double numero_double) {
+
         return (df.format(numero_double));
     }
 
